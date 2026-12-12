@@ -272,6 +272,13 @@ km2 <- update(km1, random = ~ 1 || id, zi_random = ~ 1 | id)
 km2
 ```
 
+To obtain each subject's predicted probability of a zero outcome, extract the `zi_probs` attribute of the subject-specific predictions. These probabilities include the random intercept of the zero part. Using `type = "zero_part"` directly gives probabilities based on the fixed effects.
+
+```{r}
+zero_probs <- attr(predict(km2, type = "subject_specific"), "zi_probs")
+head(zero_probs)
+```
+
 For zero-inflated or hurdle models the `marginal_coefs()` functions provides the marginalized coefficients corresponding the average mixture response variable, i.e., $$(1 - \pi) \times E(Y),$$ where $\pi$ denotes the probability of being zero, and $Y$ the response random variable for the non-zero part. For example, in the case of the hurdle log-normal family, we get the marginalized coefficients for $(1 - \pi) \times E\{\log(Y)\}$, e.g.,
 ```{r}
 marginal_coefs(km2)

@@ -224,7 +224,11 @@ cooks.distance(model, \dots)
  predictions.
  
  When \code{type = "zero_part"}, predictions are calculated for the logistic regression of
- the extra zero-part of the model (i.e., applicable for zero-inflated and hurdle models).
+ the extra zero part of the model using its fixed effects. For zero-inflated and hurdle
+ models, subject-specific probabilities for the extra zero part are available in the
+ \code{zi_probs} attribute of the subject-specific predictions. For example, with the
+ default output options, use
+ \code{attr(predict(fit, type = "subject_specific"), "zi_probs")}.
  
  When \code{type = "subject_specific"}, predictions are calculated using both the fixed- 
  and random-effects parts, i.e., \eqn{X_i \beta + Z_i b_i}, where \eqn{X_i} and \eqn{Z_i} 
