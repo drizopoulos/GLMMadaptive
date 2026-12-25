@@ -1607,6 +1607,7 @@ scoring_rules <- function (object, newdata, newdata2 = NULL, max_count = 2000,
     } else if (object$family$family == "hurdle poisson") {
         function (x, mean, pis, N) {
             ind0 <- x == 0
+            mean <- mean / (1 - pis) # 'mean' includes the zero part
             trunc_zero <- dpois(x, lambda = mean) / 
                 ppois(0, lambda = mean, lower.tail = FALSE)
             out <- (1 - pis) * trunc_zero
@@ -1616,6 +1617,7 @@ scoring_rules <- function (object, newdata, newdata2 = NULL, max_count = 2000,
     } else if (object$family$family == "hurdle negative binomial") {
         function (x, mean, pis, N) {
             ind0 <- x == 0
+            mean <- mean / (1 - pis) # 'mean' includes the zero part
             trunc_zero <- dnbinom(x, mu = mean, size = exp(object$phis)) / 
                 pnbinom(0, mu = mean, size = exp(object$phis), lower.tail = FALSE)
             out <- (1 - pis) * trunc_zero
