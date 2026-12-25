@@ -581,6 +581,9 @@ marginal_coefs.MixMod <- function (object, std_errors = FALSE, link_fun = NULL,
             }
             marg_inv_mu[id_i] <- link_fun(rowMeans(mu))
         }
+        # the offset is not part of the coefficients
+        if (!is.null(offset))
+            marg_inv_mu <- marg_inv_mu - offset
         res <- c(solve(crossprod(X), crossprod(X, marg_inv_mu)))
         names(res) <- names(betas)
         res
@@ -686,6 +689,9 @@ effectPlotData.MixMod <- function (object, newdata, level = 0.95, marginal = FAL
     mfX <- model.frame(termsX, newdata, 
                        xlev = .getXlevels(termsX, object$model_frames$mfX))
     X <- model.matrix(termsX, mfX)
+    offset <- model.offset(mfX)
+    if (is.null(offset))
+        offset <- 0
     if (is.null(object$gammas)) {
         if (marginal) {
             mcoefs <- marginal_coefs(object, std_errors = TRUE, seed = seed, ...)
@@ -696,7 +702,7 @@ effectPlotData.MixMod <- function (object, newdata, level = 0.95, marginal = FAL
             var_betas <- vcov(object, parm = "fixed-effects", sandwich = sandwich)
         }
         if (is.null(CR_cohort_varname)) {
-            pred <- c(X %*% betas)
+            pred <- c(X %*% betas) + offset
             ses <- sqrt(diag(X %*% var_betas %*% t(X)))
             newdata$pred <- pred
             newdata$low <- pred + qnorm((1 - level) / 2) * ses
@@ -711,12 +717,13 @@ effectPlotData.MixMod <- function (object, newdata, level = 0.95, marginal = FAL
             ##
             cohort_var <- newdata[[CR_cohort_varname]]
             nlvs <- nlevels(cohort_var)
-            eta <- do.call("cbind", split(c(X %*% betas), cohort_var))
+            eta <- do.call("cbind", split(c(X %*% betas) + offset, cohort_var))
             logit_marg_probs <- qlogis(cr_marg_probs(eta, direction = direction))
             new_betas <- MASS::mvrnorm(K, betas, var_betas)
             sim_marg_probs <- array(0.0, dim = c(dim(logit_marg_probs), K))
             for (k in seq_len(K)) {
-                eta_k <- do.call("cbind", split(c(X %*% new_betas[k, ]), cohort_var))
+                eta_k <- do.call("cbind", split(c(X %*% new_betas[k, ]) + offset, 
+                                                cohort_var))
                 sim_marg_probs[, , k] <- qlogis(cr_marg_probs(eta_k, direction = direction))
             }
             logit_marg_probs_low <- apply(sim_marg_probs, c(1, 2), quantile, 
@@ -746,6 +753,9 @@ effectPlotData.MixMod <- function (object, newdata, level = 0.95, marginal = FAL
         mfX_zi <- model.frame(termsX_zi, newdata, 
                               xlev = .getXlevels(termsX_zi, object$model_frames$mfX_zi))
         X_zi <- model.matrix(termsX_zi, mfX_zi)
+        offset_zi <- model.offset(mfX_zi)
+        if (is.null(offset_zi))
+            offset_zi <- 0
         list_thetas <- list(betas = betas, gammas = gammas)
         tht <- unlist(as.relistable(list_thetas))
         V <- vcov(object, sandwich = sandwich)
@@ -757,22 +767,22 @@ effectPlotData.MixMod <- function (object, newdata, level = 0.95, marginal = FAL
                                      ...)
             betas <- mcoefs$betas
             var_betas <- mcoefs$var_betas
-            pred <- c(X %*% betas)
+            pred <- c(X %*% betas) + offset
             ses <- sqrt(diag(X %*% var_betas %*% t(X)))
             newdata$pred <- pred
             newdata$low <- pred + qnorm((1 - level) / 2) * ses
             newdata$upp <- pred + qnorm((1 + level) / 2) * ses
         } else {
-            eta_y <- c(X %*% betas)
-            eta_zi <- c(X_zi %*% gammas)
+            eta_y <- c(X %*% betas) + offset
+            eta_zi <- c(X_zi %*% gammas) + offset_zi
             pred <- link_fun(mu_fun(eta_y) / (1 + exp(eta_zi)))
             Preds <- matrix(0.0, length(pred), K)
             for (k in seq_len(K)) {
                 thetas_k <- relist(new_tht[k, ], skeleton = list_thetas)
                 betas_k <- thetas_k$betas
                 gammas_k <- thetas_k$gammas
-                eta_y <- c(X %*% betas_k)
-                eta_zi <- c(X_zi %*% gammas_k)
+                eta_y <- c(X %*% betas_k) + offset
+                eta_zi <- c(X_zi %*% gammas_k) + offset_zi
                 Preds[, k] <- link_fun(mu_fun(eta_y) / (1 + exp(eta_zi)))
             }
             newdata$pred <- pred
@@ -952,7 +962,11 @@ predict.MixMod <- function (object, newdata, newdata2 = NULL,
             mcoefs <- marginal_coefs(object, std_errors = TRUE, ...)
             betas <- coef(mcoefs)
             var_betas <- mcoefs$var_betas
-            pred <- if (type_pred == "link") c(X %*% betas) else object$family$linkinv(c(X %*% betas))
+            eta_y <- c(X %*% betas)
+            if (!is.null(offset)) {
+                eta_y <- eta_y + offset
+            }
+            pred <- if (type_pred == "link") eta_y else object$family$linkinv(eta_y)
             names(pred) <- row.names(newdata)
             se_fit <- if (se.fit) sqrt(diag(X %*% var_betas %*% t(X)))
         }

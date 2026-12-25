@@ -1,3 +1,8 @@
+# GLMMadaptive (development version)
+
+## Minor
+* `offset()` terms are no longer absorbed into the coefficients of `marginal_coefs()`, and they are included in marginal predictions and in `effectPlotData()`.
+
 # GLMMadaptive 0.9.1
 
 ## Minor
