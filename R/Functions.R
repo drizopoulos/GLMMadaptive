@@ -522,12 +522,13 @@ constructor_form_random <- function (formula, data) {
 }
 
 constructor_Z <- function (termsZ_i, mfZ_i, id) {
-    n <- length(unique(id))
+    ids <- unique(id)
+    n <- length(ids)
     Zmats <- vector("list", n)
     for (i in seq_len(n)) {
         #mf <- model.frame(termsZ_i, mfZ_i[id == i, , drop = FALSE],
         #                  drop.unused.levels = TRUE)
-        mf <- mfZ_i[id == i, , drop = FALSE]
+        mf <- mfZ_i[id %in% ids[i], , drop = FALSE]
         mm <- model.matrix(termsZ_i, mf)
         assign <- attr(mm, "assign")
         assgn <- sapply(unique(assign), function (x) which(assign == x))
@@ -535,7 +536,9 @@ constructor_Z <- function (termsZ_i, mfZ_i, id) {
             assgn <- unlist(assgn, use.names = FALSE)
         Zmats[[i]] <- mm[, c(t(assgn)), drop = FALSE]
     }
-    do.call("rbind", Zmats)
+    Z <- do.call("rbind", Zmats)
+    # rows are stacked by group; put them back in the order of 'mfZ_i'
+    Z[order(order(match(id, ids))), , drop = FALSE]
 }
 
 cr_setup <- function (y, direction = c("forward", "backward")) {
