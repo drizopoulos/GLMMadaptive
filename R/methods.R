@@ -469,7 +469,8 @@ fitted.MixMod <- function (object, type = c("mean_subject", "subject_specific", 
     if (!is.null(object$offset))
         eta <- eta + object$offset
     mu <- object$Funs$mu_fun(eta)
-    if (!is.null(object$gammas)) {
+    # the marginal coefficients already account for the zero part
+    if (!is.null(object$gammas) && type != "marginal") {
         X_zi <- model.matrix(object$Terms$termsX_zi, object$model_frames$mfX_zi)
         offset_zi <- model.offset(object$model_frames$mfX_zi)
         gammas <- fixef(object, "zero_part")
