@@ -1106,8 +1106,8 @@ predict.MixMod <- function (object, newdata, newdata2 = NULL,
                                                          log_dens = log_dens, 
                                                          mu_fun = mu_fun),
                                          SIMPLIFY = FALSE)
-                alphas <- mapply(calc_alpha, log_post_b_new, log_post_b_current, dmvt_current, 
-                                 lapply(dmvt_proposed, "[", m))
+                alphas <- mapply(calc_alpha, log_post_b_new, log_post_b_current,
+                                 lapply(dmvt_proposed, "[", m), dmvt_current)
                 keep_ind <- runif(length(alphas)) <= alphas
                 if (any(keep_ind)) {
                     b_current[keep_ind] <- b_new[keep_ind]
